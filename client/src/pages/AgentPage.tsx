@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api";
-import type { Agent, PipelineImage } from "../types";
+import { ENGINE_LABELS, type Agent, type PipelineImage } from "../types";
 import { Thumbnails } from "../components/Thumbnails";
 import { Canvas } from "../components/Canvas";
 
@@ -93,6 +93,7 @@ export function AgentPage() {
       <header className="agent-header">
         <h1>{agent.name}</h1>
         {agent.description && <p className="subtitle">{agent.description}</p>}
+        <span className="engine-tag">{ENGINE_LABELS[agent.engine]}</span>
         {!agent.active && <span className="badge-off">inactive</span>}
       </header>
 

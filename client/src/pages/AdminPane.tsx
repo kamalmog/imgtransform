@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import type { Agent } from "../types";
+import { ENGINE_LABELS, type Agent, type EngineName } from "../types";
 
 const PROMPT_PLACEHOLDER = `e.g. You are an architectural visualization assistant. When given photos of
 buildings or interiors, correct perspective and lighting, remove clutter, and
 produce clean presentation-ready renders. Preserve structural proportions.`;
+
+const ENGINES: EngineName[] = ["mock", "gemini", "openai"];
 
 export function AdminPane() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [prompt, setPrompt] = useState("");
+  const [engine, setEngine] = useState<EngineName>("gemini");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -31,10 +34,16 @@ export function AdminPane() {
     }
     setBusy(true);
     try {
-      await api.createAgent({ name, prompt, description: description || undefined });
+      await api.createAgent({
+        name,
+        prompt,
+        description: description || undefined,
+        engine,
+      });
       setName("");
       setDescription("");
       setPrompt("");
+      setEngine("gemini");
       await load();
       notifyChange();
     } catch (err) {
@@ -46,6 +55,12 @@ export function AdminPane() {
 
   async function toggleActive(a: Agent) {
     await api.updateAgent(a.id, { active: !a.active });
+    await load();
+    notifyChange();
+  }
+
+  async function changeEngine(a: Agent, next: EngineName) {
+    await api.updateAgent(a.id, { engine: next });
     await load();
     notifyChange();
   }
@@ -93,6 +108,16 @@ export function AdminPane() {
               placeholder={PROMPT_PLACEHOLDER}
             />
           </label>
+          <label>
+            Image engine
+            <select value={engine} onChange={(e) => setEngine(e.target.value as EngineName)}>
+              {ENGINES.map((e) => (
+                <option key={e} value={e}>
+                  {ENGINE_LABELS[e]}
+                </option>
+              ))}
+            </select>
+          </label>
           {error && <div className="error">{error}</div>}
           <button type="submit" disabled={busy}>
             {busy ? "Creating…" : "Create agent"}
@@ -109,9 +134,23 @@ export function AdminPane() {
                   <div>
                     <strong>{a.name}</strong>
                     {a.description && <div className="muted small">{a.description}</div>}
-                    <div className="muted small">/{a.slug}</div>
+                    <div className="muted small">
+                      /{a.slug} · <span className="engine-tag">{ENGINE_LABELS[a.engine]}</span>
+                    </div>
                   </div>
                   <div className="agent-actions">
+                    <select
+                      className="engine-select"
+                      value={a.engine}
+                      onChange={(e) => changeEngine(a, e.target.value as EngineName)}
+                      title="Image engine"
+                    >
+                      {ENGINES.map((eng) => (
+                        <option key={eng} value={eng}>
+                          {ENGINE_LABELS[eng]}
+                        </option>
+                      ))}
+                    </select>
                     <Link className="btn-link" to={`/agent/${a.slug}`}>
                       Open
                     </Link>

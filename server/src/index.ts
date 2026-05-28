@@ -9,7 +9,14 @@ app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, engine: process.env.IMAGE_ENGINE || "mock" });
+  res.json({
+    ok: true,
+    engines: {
+      mock: true,
+      gemini: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
+      openai: Boolean(process.env.OPENAI_API_KEY),
+    },
+  });
 });
 
 app.use("/api/agents", agentsRouter);

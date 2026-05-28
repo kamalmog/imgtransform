@@ -14,7 +14,12 @@ export const api = {
   getAgent: (idOrSlug: string) =>
     fetch(`/api/agents/${idOrSlug}`).then(json<Agent>),
 
-  createAgent: (data: { name: string; prompt: string; description?: string }) =>
+  createAgent: (data: {
+    name: string;
+    prompt: string;
+    description?: string;
+    engine?: import("./types").EngineName;
+  }) =>
     fetch("/api/agents", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

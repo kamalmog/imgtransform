@@ -1,9 +1,12 @@
+export type EngineName = "mock" | "gemini" | "openai";
+
 export interface Agent {
   id: string;
   name: string;
   slug: string;
   prompt: string;
   description?: string;
+  engine: EngineName;
   active: boolean;
   createdAt: string;
   updatedAt: string;

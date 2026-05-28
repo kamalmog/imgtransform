@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { nanoid } from "nanoid";
 import { agentStore } from "../store.js";
-import type { Agent } from "../types.js";
+import type { Agent, EngineName } from "../types.js";
+
+const ENGINES: EngineName[] = ["mock", "gemini", "openai"];
+const isEngine = (v: unknown): v is EngineName => ENGINES.includes(v as EngineName);
 
 export const agentsRouter = Router();
 
@@ -26,12 +29,15 @@ agentsRouter.get("/:id", async (req, res) => {
 });
 
 agentsRouter.post("/", async (req, res) => {
-  const { name, prompt, description } = req.body ?? {};
+  const { name, prompt, description, engine } = req.body ?? {};
   if (!name || typeof name !== "string") {
     return res.status(400).json({ error: "name is required" });
   }
   if (!prompt || typeof prompt !== "string") {
     return res.status(400).json({ error: "prompt is required" });
+  }
+  if (engine !== undefined && !isEngine(engine)) {
+    return res.status(400).json({ error: `engine must be one of ${ENGINES.join(", ")}` });
   }
 
   let slug = slugify(name);
@@ -45,6 +51,7 @@ agentsRouter.post("/", async (req, res) => {
     slug,
     prompt: prompt.trim(),
     description: typeof description === "string" ? description.trim() : undefined,
+    engine: isEngine(engine) ? engine : "mock",
     active: true,
     createdAt: now,
     updatedAt: now,
@@ -53,12 +60,16 @@ agentsRouter.post("/", async (req, res) => {
 });
 
 agentsRouter.patch("/:id", async (req, res) => {
-  const { name, prompt, description, active } = req.body ?? {};
+  const { name, prompt, description, active, engine } = req.body ?? {};
+  if (engine !== undefined && !isEngine(engine)) {
+    return res.status(400).json({ error: `engine must be one of ${ENGINES.join(", ")}` });
+  }
   const patch: Partial<Agent> = {};
   if (typeof name === "string") patch.name = name.trim();
   if (typeof prompt === "string") patch.prompt = prompt.trim();
   if (typeof description === "string") patch.description = description.trim();
   if (typeof active === "boolean") patch.active = active;
+  if (isEngine(engine)) patch.engine = engine;
 
   const updated = await agentStore.update(req.params.id, patch);
   if (!updated) return res.status(404).json({ error: "Agent not found" });

@@ -10,7 +10,9 @@ const AGENTS_FILE = path.join(DATA_DIR, "agents.json");
 async function readAll(): Promise<Agent[]> {
   try {
     const raw = await fs.readFile(AGENTS_FILE, "utf8");
-    return JSON.parse(raw) as Agent[];
+    const parsed = JSON.parse(raw) as Agent[];
+    // Backfill engine on older records persisted before the field existed.
+    return parsed.map((a) => ({ ...a, engine: a.engine ?? "mock" }));
   } catch (err: unknown) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw err;

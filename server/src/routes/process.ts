@@ -27,7 +27,11 @@ processRouter.post("/process", async (req, res) => {
     }
 
     const plan = await planEdits(agent.prompt, images, instruction);
-    const result = await getImageEngine().process({ prompt: agent.prompt, plan, images });
+    const result = await getImageEngine(agent.engine).process({
+      prompt: agent.prompt,
+      plan,
+      images,
+    });
     res.json({ plan, ...result });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
@@ -59,7 +63,7 @@ processRouter.post("/rebuild", async (req, res) => {
       return res.status(400).json({ error: "image must be a base64 data URL" });
     }
     const safeActions: EditAction[] = Array.isArray(actions) ? actions : [];
-    const result = await getImageEngine().rebuild({
+    const result = await getImageEngine(agent.engine).rebuild({
       prompt: agent.prompt,
       image,
       actions: safeActions,
